@@ -1,6 +1,5 @@
-
 // Input Fields
-const signupNicknameInput = document.getElementById("nicknameInput");
+const signupLoginInput = document.getElementById("loginInput");
 const signupPasswordInput = document.getElementById("passwordInput");
 
 // Buttons
@@ -30,12 +29,12 @@ signupLoginBtn.onclick = function(){
 
 // Sign up button
 signupSignupBtn.onclick = function(){
-    var nicknameText = String(signupNicknameInput.value).trim();
+    var loginText = String(signupLoginInput.value).trim();
     var passwordText = String(signupPasswordInput.value).trim();
 
-    // Check if nickname meets length requirement
-    if (nicknameText.length < 4){
-        displayErrorMSG("Your nickname must be at least 4 characters!");
+    // Check if login meets length requirement
+    if (loginText.length < 4){
+        displayErrorMSG("Your login must be at least 4 characters!");
         return;
     }
 
@@ -52,7 +51,7 @@ signupSignupBtn.onclick = function(){
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ 
-            nickname: nicknameText, 
+            login: loginText, 
             password: passwordText
         })
     }).then(response => {

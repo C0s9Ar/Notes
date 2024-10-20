@@ -22,7 +22,7 @@ const noteStartDate = document.getElementById("startDate");
 // End date
 const noteEndDate = document.getElementById("endDate");
 
-var nickname = '';
+var login = '';
 var notesArray = [];
 var usersArray = new Set();
 
@@ -88,11 +88,11 @@ function render() {
             <div class="note">
                 <input class="inputTitleList" placeholder="Title" maxlength="35" readonly="1" value="${notesArray[i].title}">
                 <textarea class="inputTextList" placeholder="Sample text" maxlength="400" readonly="1">${notesArray[i].text}</textarea>
-                <input class="nicknameText" placeholder="Nickname" maxlength="35" readonly="1" value="${notesArray[i].author}">
+                <input class="loginText" placeholder="Login" maxlength="35" readonly="1" value="${notesArray[i].author}">
                 <h4 class="dateText">${notesArray[i].date}</h4>
         `;
         // Add edit and delete buttons for author
-        if (localStorage.getItem('accessToken') !== null && notesArray[i].author === nickname) {
+        if (localStorage.getItem('accessToken') !== null && notesArray[i].author === login) {
             if ((new Date(getCurrentDate()) - new Date(notesArray[i].date)) / (1000 * 60 * 60 * 24) < 1) {
                 noteHTML += `<button data-index="${i}" class="editBtn listBtns">Edit</button>`;
             }
@@ -218,7 +218,7 @@ noteAddBtn.onclick = function() {
         id: notesArray.length + 1,
         title: noteTitleInput.value.trim(),
         text: noteTextInput.value.trim(),
-        author: getNickname(),
+        author: getLogin(),
         date: getCurrentDate()
     }
     // Send the note to db
@@ -269,7 +269,7 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 // Returns username from token
-function getNickname() {
+function getLogin() {
     if (!localStorage.getItem('accessToken')) {
         console.log('No token found');
         return null;
@@ -367,7 +367,7 @@ function loadUserInfo(){
         noteUserInfoBox.insertAdjacentHTML("beforeend", `<button class="signupBtn" id="signupBtn" >Sign up</button> <button class="loginBtn" id="loginBtn" >Log in</button>`);
     }
     else {
-        nickname = getNickname();
-        noteUserInfoBox.insertAdjacentHTML("beforeend", `<h3>${nickname}</h3> <button class="loginBtn" id="logoutBtn" >Log out</button>`);
+        login = getLogin();
+        noteUserInfoBox.insertAdjacentHTML("beforeend", `<h3>${login}</h3> <button class="loginBtn" id="logoutBtn" >Log out</button>`);
     }
 }

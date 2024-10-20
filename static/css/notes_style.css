@@ -255,8 +255,8 @@ button:active {
   animation: fadeIn 1s ease;
 }
 
-/* Nickname field*/
-.nicknameText{
+/* login field*/
+.loginText{
   font-family: 'Courier New', Courier, monospace;
   font-size: 3ch;
   color: #008170;
@@ -274,7 +274,7 @@ button:active {
   margin-top: 5px;
 }
 
-.nicknameText:focus{
+.loginText:focus{
   outline-color: #232D3F;
   outline-width: 2px;
   outline-style: solid;
