@@ -16,7 +16,7 @@ jwt = JWTManager(app)
 # User model
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    nickname = db.Column(db.String(50), unique=True, nullable=False)
+    login = db.Column(db.String(50), unique=True, nullable=False)
     password = db.Column(db.String(80), nullable=False)
 
 # Note model
@@ -35,10 +35,10 @@ def create_tables():
 @app.route('/register', methods=['POST'])
 def register():
     data = request.get_json()
-    if User.query.filter_by(nickname=data['nickname']).first():
+    if User.query.filter_by(login=data['login']).first():
         return jsonify({'message': 'User already exists'}), 409
     hashed_password = generate_password_hash(data['password'])
-    new_user = User(nickname=data['nickname'], password=hashed_password)
+    new_user = User(login=data['login'], password=hashed_password)
     db.session.add(new_user)
     db.session.commit()
     return jsonify({'message': 'User registered successfully'}), 201
@@ -47,10 +47,10 @@ def register():
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    user = User.query.filter_by(nickname=data['nickname']).first()
+    user = User.query.filter_by(login=data['login']).first()
     if user and check_password_hash(user.password, data['password']):
-        access_token = create_access_token(identity=data['nickname'])
-        refresh_token = create_refresh_token(identity=data['nickname'])
+        access_token = create_access_token(identity=data['login'])
+        refresh_token = create_refresh_token(identity=data['login'])
         return jsonify(access_token=access_token, refresh_token=refresh_token), 200
     return jsonify({'message': 'Invalid username or password'}), 401
 
@@ -124,4 +124,5 @@ def add_header(response):
     return response
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    #app.run(debug=False, host='0.0.0.0', port=5000) # Deploy
+    app.run(debug=True) # Debug

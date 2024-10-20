@@ -1,0 +1,54 @@
+# Игнорировать виртуальные окружения Python
+venv/
+.env
+*.env
+
+# Игнорировать файлы кеша Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+
+# Игнорировать лог-файлы
+*.log
+
+# Игнорировать файлы и папки настройки IDE/редакторов
+.vscode/
+.idea/
+*.swp
+
+# Игнорировать базу данных SQLite
+*.sqlite3
+*.db
+
+# Игнорировать миграции базы данных (если используете Django или Flask-Migrate)
+migrations/
+migrations/*
+
+# Игнорировать статику (если она генерируется при сборке)
+staticfiles/
+static/
+dist/
+
+# Игнорировать скомпилированные файлы JavaScript (если используете сборщики)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Игнорировать сборки (если используете Webpack, Parcel и т.д.)
+dist/
+build/
+
+# Игнорировать файлы зависимостей фронтенда
+package-lock.json
+yarn.lock
+
+# Игнорировать выходные файлы тестов
+coverage/
+pytest_cache/
+
+# Игнорировать временные файлы операционной системы
+.DS_Store
+Thumbs.db

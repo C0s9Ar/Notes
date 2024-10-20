@@ -1,5 +1,5 @@
 // Input Fields
-const loginNicknameInput = document.getElementById("nicknameInput");
+const loginLoginInput = document.getElementById("loginInput");
 const loginPasswordInput = document.getElementById("passwordInput");
 
 // Buttons
@@ -14,22 +14,23 @@ const signupErrorMsg = document.getElementById("signupErrorMsg");
 if (localStorage.getItem('accessToken') != null)
     window.location.href = '/';
 
-// Goto main page (notes.html)
+// Go to main page (notes.html)
 loginNotesBtn.onclick = function(){
     window.location.href = '/';
 }
 
-// Goto login page (login.html)
+// Go to login page (login.html)
 loginSignupBtn.onclick = function(){
     window.location.href = 'signupPage';
 }
 
 loginLoginBtn.onclick = function(){
-    var nicknameText = String(loginNicknameInput.value).trim();
+    var loginText = String(loginLoginInput.value).trim();
     var passwordText = String(loginPasswordInput.value).trim();
 
-    if (nicknameText === ''){
-        displayErrorMSG("Nickname must not be empty!");
+    // Check the input fields
+    if (loginText === ''){
+        displayErrorMSG("Login must not be empty!");
         return;
     }
     if (passwordText === ''){
@@ -43,42 +44,42 @@ loginLoginBtn.onclick = function(){
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ 
-            nickname: nicknameText, 
+            login: loginText, 
             password: passwordText
         })
     })
     .then(response => response.json())
     .then(data => {
-        if (data.access_token) {
+        if (data.access_token) { // Logged in
             localStorage.setItem('accessToken', data.access_token);
             localStorage.setItem('refreshToken', data.refresh_token);
             console.log('Login successful');
             fetchProtectedData(data.access_token);
             return;
         } 
+        else { // Incorrect login or password
+            displayErrorMSG("Your login or password is incorrect!");
+            return;
+        }
     })
     .catch(error => console.error('Error during login:', error));
-
 }
 
 function fetchProtectedData(token) {
     fetch('/protected', {
-        headers: {
+        headers: { // Set the auth token
             'Authorization': `Bearer ${token}`
         }
     })
     .then(response => response.json())
     .then(parseJwt(token))    
     .catch(error => console.error('Error fetching protected data:', error));
-    if (token != null){
+    if (token != null) { // Go to main page
         window.location.href = '/';
-    }
-    else {
-        displayErrorMSG("Your nickname or password is incorrect!");
     }
 }
 
-function parseJwt(token) {
+function parseJwt(token) { // Token parser
     var base64Url = token.split('.')[1];
     var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
     var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
@@ -88,7 +89,7 @@ function parseJwt(token) {
     return JSON.parse(jsonPayload);
 }
 
-function displayErrorMSG(msg){
+function displayErrorMSG(msg){ // Display error
     signupErrorMsg.style.display = "block";
     signupErrorMsg.innerHTML = msg;
     signupErrorMsg.classList.add("shake");
