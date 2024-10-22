@@ -93,9 +93,9 @@ function render() {
         `;
         // Add edit and delete buttons for author
         if (localStorage.getItem('accessToken') !== null && notesArray[i].author === login) {
-            if ((new Date(getCurrentDate()) - new Date(notesArray[i].date)) / (1000 * 60 * 60 * 24) < 1) {
+            //if ((new Date(getCurrentDate()) - new Date(notesArray[i].date)) / (1000 * 60 * 60 * 24) < 1) {
                 noteHTML += `<button data-index="${i}" class="editBtn listBtns">Edit</button>`;
-            }
+            //}
             noteHTML += `<button data-index="${i}" class="removeBtn listBtns">Delete</button>`;
         }
 
@@ -286,6 +286,7 @@ function getLogin() {
 
 
 // Returns current date 2020-10-25
+/// !!! BUG THE DATE IS LOCAL !!!
 function getCurrentDate() {
     var currentDate = new Date();
 
