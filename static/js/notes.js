@@ -56,6 +56,7 @@ noteList.addEventListener('click', handleNoteListClick);
 // Function Definitions
 
 async function renderNotes() {
+  getLogin();
   await setMinMaxDate();
   noteList.innerHTML = '';
 
@@ -271,7 +272,7 @@ function loadNotes() {
 function getLogin() {
   const token = localStorage.getItem('accessToken');
   if (!token) return null;
-  
+
   const base64Url = token.split('.')[1];
   const base64 = atob(base64Url.replace(/-/g, '+').replace(/_/g, '/'));
   const payload = JSON.parse(decodeURIComponent(escape(base64)));
@@ -297,21 +298,24 @@ async function setMinMaxDate() {
   if (notesArray.length === 0) {
     minDate = maxDate = await getCurrentDate();
   } else {
-    const dates = notesArray.map((note) => note.date);
-    minDate = Math.min(...dates);
-    maxDate = Math.max(...dates);
+    const dates = notesArray.map((note) => new Date(note.date).getTime());
+    const minTime = Math.min(...dates);
+    const maxTime = Math.max(...dates);
+    minDate = new Date(minTime).toISOString().split('T')[0];
+    maxDate = new Date(maxTime).toISOString().split('T')[0];
   }
 
-  // Set start date brackets
+
   noteStartDate.min = minDate;
   noteStartDate.value = filterStartDate || minDate;
   noteStartDate.max = maxDate;
 
-  // Set end date brackets
+  
   noteEndDate.min = minDate;
   noteEndDate.value = filterEndDate || maxDate;
   noteEndDate.max = maxDate;
 }
+
 
 // Apply filter
 function applyFilters() {
