@@ -6,3 +6,5 @@ passlib
 python-jose[cryptography]
 jinja2
 python-multipart
+bcrypt
+

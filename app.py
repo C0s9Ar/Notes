@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from beanie import Document, init_beanie
 import motor.motor_asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from typing import Optional, List
@@ -31,49 +31,30 @@ app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
-# User model for MongoDB
+# User model for MongoDB (also used for creating users)
 class User(Document):
     login: str = Field(unique=True)
     password: str
+    is_admin: bool = False
 
     class Settings:
         name = "users"  # Collection name
 
-# Note model for MongoDB
+# Note model for MongoDB (also used for creating and updating notes)
 class Note(Document):
-    title: str
-    text: str
-    author: str
-    date: str
-
-    class Settings:
-        name = "notes"
-
-# Update Notes
-class NoteUpdate(BaseModel):
     title: Optional[str] = None
     text: Optional[str] = None
     author: Optional[str] = None
     date: Optional[str] = None
 
-# Pydantic models for request and response bodies
-class UserCreate(BaseModel):
-    login: str
-    password: str
+    class Settings:
+        name = "notes"
 
+# Pydantic models for request and response bodies
 class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str
-
-class TokenData(BaseModel):
-    login: Optional[str] = None
-
-class NoteCreate(BaseModel):
-    title: str
-    text: str
-    author: str
-    date: str
 
 # Database connection initialization
 @app.on_event("startup")
@@ -91,13 +72,13 @@ def get_password_hash(password):
 # Functions to create access and refresh tokens
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=15))
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=15))
     to_encode.update({"exp": expire, "type": "access"})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
 def create_refresh_token(data: dict):
-    expire = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+    expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode = data.copy()
     to_encode.update({"exp": expire, "type": "refresh"})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -116,28 +97,26 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         token_type = payload.get("type")
         if login is None or token_type != "access":
             raise credentials_exception
-        token_data = TokenData(login=login)
     except JWTError:
         raise credentials_exception
-    user = await User.find_one(User.login == token_data.login)
+    user = await User.find_one(User.login == login)
     if user is None:
         raise credentials_exception
     return user
 
 # Route to handle user registration
 @app.post("/register")
-async def register(user: UserCreate):
+async def register(user: User):
     existing_user = await User.find_one(User.login == user.login)
     if existing_user:
         raise HTTPException(status_code=409, detail="User already exists")
-    hashed_password = get_password_hash(user.password)
-    new_user = User(login=user.login, password=hashed_password)
-    await new_user.insert()
+    user.password = get_password_hash(user.password)
+    await user.insert()
     return {"message": "User registered successfully"}
 
 # Route to handle user login
 @app.post("/login", response_model=Token)
-async def login(data: UserCreate):
+async def login(data: User):
     user = await User.find_one(User.login == data.login)
     if not user or not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid username or password")
@@ -154,10 +133,19 @@ async def login(data: UserCreate):
 
 # Route to add a new note
 @app.post("/add_note")
-async def add_note(note: NoteCreate):
-    new_note = Note(**note.dict())
-    await new_note.insert()
-    return {"status": "success", "message": "Note saved"}
+async def add_note(note: Note):
+    await note.insert()
+    return {
+        "status": "success",
+        "message": "Note saved",
+        "note": {
+            "id": str(note.id),
+            "title": note.title,
+            "text": note.text,
+            "author": note.author,
+            "date": note.date,
+        }
+    }
 
 # Route to retrieve all notes
 @app.get("/get_notes")
@@ -174,40 +162,37 @@ async def get_notes():
         for note in notes
     ]
 
-# Route to delete a note
+# Delete note
 @app.post("/delete_note/{note_id}")
 async def delete_note(note_id: str, current_user: User = Depends(get_current_user)):
-    try:
-        note_id = ObjectId(note_id)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid note ID")
+    note = await verify_note_permission(note_id, current_user)
+    await note.delete()
+    return {"status": "success", "message": "Note deleted"}
 
-    note = await Note.get(note_id)
-    if note:
-        await note.delete()
-        return {"status": "success", "message": "Note deleted"}
-    else:
-        raise HTTPException(status_code=404, detail="Note not found")
-
-# Route to update a note
+# Update note
 @app.post("/update_note/{note_id}")
-async def update_note(note_id: str, data: NoteUpdate, current_user: User = Depends(get_current_user)):
-
-    try:
-        note_id = ObjectId(note_id)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid note ID")
-
-    note = await Note.get(note_id)
-    if not note:
-        raise HTTPException(status_code=404, detail="Note not found")
-
+async def update_note(note_id: str, data: Note, current_user: User = Depends(get_current_user)):
+    note = await verify_note_permission(note_id, current_user)
     update_data = data.dict(exclude_unset=True)
     for field, value in update_data.items():
         setattr(note, field, value)
-
     await note.save()
     return {"status": "success", "message": "Note updated"}
+
+async def verify_note_permission(note_id: str, current_user: User = Depends(get_current_user)):
+    try:
+        obj_id = ObjectId(note_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid note ID")
+
+    note = await Note.get(obj_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+    if not (current_user.is_admin or current_user.login == note.author):
+        raise HTTPException(status_code=403, detail="Not authorized to perform this action")
+
+    return note
 
 # Route to refresh the access token
 @app.post("/token/refresh", response_model=Token)
@@ -221,14 +206,13 @@ async def refresh_token(token: str = Depends(oauth2_scheme)):
         token_type = payload.get("type")
         if login is None or token_type != "refresh":
             raise credentials_exception
-        token_data = TokenData(login=login)
     except JWTError:
         raise credentials_exception
-    user = await User.find_one(User.login == token_data.login)
+    user = await User.find_one(User.login == login)
     if user is None:
         raise credentials_exception
     access_token = create_access_token(
-        data={"sub": user.login},
+        data={"sub": user.login, "is_admin": user.is_admin},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     refresh_token = create_refresh_token(data={"sub": user.login})
@@ -263,6 +247,12 @@ async def add_headers(request: Request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+@app.get("/get_current_date")
+async def get_current_date():
+    now = datetime.now(timezone.utc)
+    formatted_date = now.strftime("%Y-%m-%d")
+    return {"current_date": formatted_date}
 
 # Run the app
 if __name__ == "__main__":
