@@ -66,13 +66,13 @@ async function renderNotes() {
   }
 
   usersSet.clear();
-  usersSet.add('Everyone');
   usersSet.add(filterName);
+  usersSet.add('Everyone');
 
   noteCombobox.value = filterName;
-  updateUserCombobox();
 
   notesArray.slice().reverse().forEach((note, index) => {
+    usersSet.add(note.author);
     if (
       (filterName !== 'Everyone' && note.author !== filterName) ||
       (filterStartDate && note.date < filterStartDate) ||
@@ -81,10 +81,10 @@ async function renderNotes() {
       return;
     }
 
-    usersSet.add(note.author);
     const noteHTML = createNoteHTML(note, notesArray.length - 1 - index);
     noteList.insertAdjacentHTML('beforeend', noteHTML);
   });
+  updateUserCombobox();
 }
 
 function createNoteHTML(note, index) {
@@ -221,6 +221,10 @@ async function handleAddNote() {
     noteTitleInput.classList.add('shake');
     noteTitleInput.value = '';
     return;
+  }
+
+  if (filterName != login) {
+    filterName = 'Everyone';
   }
 
   const currentDate = await getCurrentDate();
