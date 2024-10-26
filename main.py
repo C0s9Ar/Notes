@@ -7,7 +7,6 @@ import motor.motor_asyncio
 from models import User, Note
 from routes import router as app_router
 from fastapi.templating import Jinja2Templates
-from datetime import datetime, timezone
 
 app = FastAPI()
 
@@ -34,12 +33,6 @@ async def add_headers(request: Request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
-
-@app.get("/get_current_date")
-async def get_current_date():
-    now = datetime.now(timezone.utc)
-    formatted_date = now.strftime("%Y-%m-%d")
-    return {"current_date": formatted_date}
 
 # Run the app
 if __name__ == "__main__":

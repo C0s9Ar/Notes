@@ -24,9 +24,9 @@ let noteLoginBtn = null;
 // Global Variables
 let login = '';
 let notesArray = [];
-let usersSet = new Set();
 let isAdmin = false;
 
+// Animations and state flags
 let isAddingNote = false;
 let isDeletingNote = false;
 
@@ -42,9 +42,7 @@ let filterEndDate = '';
   } else {
     refreshToken();
   }
-
-  loadUserInfo();
-  loadNotes();
+  renderNotes();
 })();
 
 // Event Listeners
@@ -56,8 +54,10 @@ noteList.addEventListener('click', handleNoteListClick);
 // Function Definitions
 
 async function renderNotes() {
-  getLogin();
+  await loadUserInfo();
+  await loadNotes();
   await setMinMaxDate();
+  await updateUserCombobox();
   noteList.innerHTML = '';
 
   if (notesArray.length === 0) {
@@ -65,27 +65,23 @@ async function renderNotes() {
     return;
   }
 
-  usersSet.clear();
-  usersSet.add(filterName);
-  usersSet.add('Everyone');
-
   noteCombobox.value = filterName;
 
-  notesArray.slice().reverse().forEach((note, index) => {
-    usersSet.add(note.author);
+  for (let [index, note] of notesArray.slice().reverse().entries()) {
     if (
       (filterName !== 'Everyone' && note.author !== filterName) ||
       (filterStartDate && note.date < filterStartDate) ||
       (filterEndDate && note.date > filterEndDate)
     ) {
-      return;
+      continue;
     }
 
     const noteHTML = createNoteHTML(note, notesArray.length - 1 - index);
     noteList.insertAdjacentHTML('beforeend', noteHTML);
-  });
-  updateUserCombobox();
+  }
+
 }
+
 
 function createNoteHTML(note, index) {
   const isAuthor = localStorage.getItem('accessToken') && note.author === login;
@@ -113,12 +109,21 @@ function createNoteHTML(note, index) {
   `;
 }
 
-function updateUserCombobox() {
+async function updateUserCombobox() {
+  usersArray = new Array();
+  await fetch('/get_users')
+    .then((response) => response.json())
+    .then((data) => {
+      usersArray = data;
+    })
+    .catch((error) => {
+      console.error(error);
+    });
   noteCombobox.innerHTML = '';
-  [...usersSet].forEach((user) => {
+  usersArray.forEach((user) => {
     noteCombobox.insertAdjacentHTML(
       'beforeend',
-      `<option value="${user}">${user}</option>`
+      `<option value="${user.username}">${user.username}</option>`
     );
   });
 }
@@ -169,7 +174,7 @@ function deleteNoteAtIndex(index, element) {
         notesArray.splice(index, 1);
         renderNotes();
         isDeletingNote = false;
-      }, 500);
+      }, 1000);
     })
     .catch((error) => console.error('Error:', error));
 }
@@ -258,7 +263,7 @@ async function handleAddNote() {
 }
 
 function loadNotes() {
-  fetch('/get_notes')
+  return fetch('/get_notes')
     .then((response) => response.json())
     .then((data) => {
       notesArray = data.map((note) => ({
@@ -268,10 +273,10 @@ function loadNotes() {
         author: note.author,
         date: note.date,
       }));
-      renderNotes();
     })
-    .catch((error) => console.error('Error loading the notes:', error));
+    .catch((error) => console.error('Ошибка при загрузке заметок:', error));
 }
+
 
 function getLogin() {
   const token = localStorage.getItem('accessToken');
@@ -310,14 +315,14 @@ async function setMinMaxDate() {
   }
 
 
-  noteStartDate.min = minDate;
+  //noteStartDate.min = minDate;
   noteStartDate.value = filterStartDate || minDate;
-  noteStartDate.max = maxDate;
+  //noteStartDate.max = maxDate;
 
   
-  noteEndDate.min = minDate;
+  //noteEndDate.min = minDate;
   noteEndDate.value = filterEndDate || maxDate;
-  noteEndDate.max = maxDate;
+  //noteEndDate.max = maxDate;
 }
 
 
@@ -382,4 +387,5 @@ function loadUserInfo() {
       window.location.href = '/';
     });
   }
+  getLogin();
 }

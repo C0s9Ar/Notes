@@ -9,6 +9,7 @@ from config import ACCESS_TOKEN_EXPIRE_MINUTES
 from jose import JWTError, jwt
 from config import SECRET_KEY, ALGORITHM
 from fastapi.templating import Jinja2Templates
+from datetime import datetime, timezone
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -128,3 +129,21 @@ async def login_page(request: Request):
 @router.get("/")
 async def index(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
+
+
+# --- API Routes ---
+
+@router.get("/get_current_date")
+async def get_current_date():
+    now = datetime.now(timezone.utc)
+    formatted_date = now.strftime("%Y-%m-%d")
+    return {"current_date": formatted_date}
+
+@router.get("/get_users")
+async def get_users():
+    users = await User.find_all().to_list()
+    usersList = list()
+    usersList.append({ 'username':'Everyone'})
+    for user in users:
+        usersList.append({ "username": user.login })
+    return usersList
