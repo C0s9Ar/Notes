@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "notes"
+version = "0.1.0"
+description = ""
+authors = [
+    "Khuseyn Akhmed <94627679+C0s9Ar@users.noreply.github.com>",
+    "Pavel Churkin <68502064+mrpavelius@users.noreply.github.com>"
+]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+fastapi = "^0.115.3"
+uvicorn = "^0.32.0"
+motor = "^3.6.0"
+beanie = "^1.27.0"
+passlib = "^1.7.4"
+python-jose = {extras = ["cryptography"], version = "^3.3.0"}
+jinja2 = "^3.1.4"
+python-multipart = "^0.0.12"
+bcrypt = "^4.2.0"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
