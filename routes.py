@@ -1,20 +1,21 @@
 # routes.py
 
-from fastapi import APIRouter, HTTPException, Depends, Request
-from models import User, Note, Token
-from utils import verify_password, get_password_hash, create_access_token, create_refresh_token
-from dependencies import get_current_user, verify_note_permission, oauth2_scheme
-from datetime import timedelta
-from config import ACCESS_TOKEN_EXPIRE_MINUTES
-from jose import JWTError, jwt
-from config import SECRET_KEY, ALGORITHM
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
-from datetime import datetime, timezone
+from jose import JWTError, jwt
+
+from config import settings
+from dependencies import get_current_user, oauth2_scheme, verify_note_permission
+from models import Note, Token, User
+from utils import create_access_token, create_refresh_token, get_password_hash, verify_password
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 # --- Authentication Routes ---
+
 
 @router.post("/register")
 async def register(user: User):
@@ -25,12 +26,13 @@ async def register(user: User):
     await user.insert()
     return {"message": "User registered successfully"}
 
+
 @router.post("/login", response_model=Token)
 async def login(data: User):
     user = await User.find_one(User.login == data.login)
     if not user or not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.login}, expires_delta=access_token_expires
     )
@@ -41,13 +43,12 @@ async def login(data: User):
         "token_type": "bearer",
     }
 
+
 @router.post("/token/refresh", response_model=Token)
 async def refresh_token(token: str = Depends(oauth2_scheme)):
-    credentials_exception = HTTPException(
-        status_code=401, detail="Could not validate credentials"
-    )
+    credentials_exception = HTTPException(status_code=401, detail="Could not validate credentials")
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         login: str = payload.get("sub")
         token_type = payload.get("type")
         if login is None or token_type != "refresh":
@@ -59,7 +60,7 @@ async def refresh_token(token: str = Depends(oauth2_scheme)):
         raise credentials_exception
     access_token = create_access_token(
         data={"sub": user.login, "is_admin": user.is_admin},
-        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     refresh_token = create_refresh_token(data={"sub": user.login})
     return {
@@ -70,6 +71,7 @@ async def refresh_token(token: str = Depends(oauth2_scheme)):
 
 
 # --- Note Routes ---
+
 
 @router.post("/add_note")
 async def add_note(note: Note):
@@ -83,8 +85,9 @@ async def add_note(note: Note):
             "text": note.text,
             "author": note.author,
             "date": note.date,
-        }
+        },
     }
+
 
 @router.get("/get_notes")
 async def get_notes():
@@ -100,11 +103,13 @@ async def get_notes():
         for note in notes
     ]
 
+
 @router.post("/delete_note/{note_id}")
 async def delete_note(note_id: str, current_user: User = Depends(get_current_user)):
     note = await verify_note_permission(note_id, current_user)
     await note.delete()
     return {"status": "success", "message": "Note deleted"}
+
 
 @router.post("/update_note/{note_id}")
 async def update_note(note_id: str, data: Note, current_user: User = Depends(get_current_user)):
@@ -118,13 +123,16 @@ async def update_note(note_id: str, data: Note, current_user: User = Depends(get
 
 # --- Page Routes ---
 
+
 @router.get("/signupPage")
 async def signup_page(request: Request):
     return templates.TemplateResponse("signup.html", {"request": request})
 
+
 @router.get("/loginPage")
 async def login_page(request: Request):
     return templates.TemplateResponse("login.html", {"request": request})
+
 
 @router.get("/")
 async def index(request: Request):
@@ -133,17 +141,19 @@ async def index(request: Request):
 
 # --- API Routes ---
 
+
 @router.get("/get_current_date")
 async def get_current_date():
     now = datetime.now(timezone.utc)
     formatted_date = now.strftime("%Y-%m-%d")
     return {"current_date": formatted_date}
 
+
 @router.get("/get_users")
 async def get_users():
     users = await User.find_all().to_list()
     usersList = list()
-    usersList.append({ 'username':'Everyone'})
+    usersList.append({"username": "Everyone"})
     for user in users:
-        usersList.append({ "username": user.login })
+        usersList.append({"username": user.login})
     return usersList
