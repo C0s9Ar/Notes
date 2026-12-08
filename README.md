@@ -25,22 +25,28 @@ docker compose up --build
 
 Open http://localhost:5000
 
+On Fedora, Podman works too: `sudo dnf install podman-compose`, then `podman-compose up --build`.
+
 ## Run locally
 
+Needs Python 3.10-3.13 and Poetry. If the system Python is newer (Fedora ships 3.14+), install 3.13 next to it (`sudo dnf install python3.13`) and point Poetry at it:
+
 ```bash
+poetry env use python3.13
 poetry install
 cp .env.example .env
 export $(grep -v '^#' .env | xargs)   # or set the variables any other way
+docker run -d --name notes-mongo -p 27017:27017 docker.io/library/mongo:7   # or any MongoDB at MONGO_URL
 poetry run uvicorn main:app --reload --port 5000
 ```
-
-MongoDB must be running at `MONGO_URL`.
 
 ## Tests
 
 ```bash
 poetry run pytest
 ```
+
+The tests use an in-memory MongoDB, no server needed.
 
 ## API
 

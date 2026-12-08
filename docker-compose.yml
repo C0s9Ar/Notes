@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
 
   mongo:
-    image: mongo:7
+    image: docker.io/library/mongo:7
     volumes:
       - mongo_data:/data/db
     restart: unless-stopped
