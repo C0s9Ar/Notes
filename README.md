@@ -14,7 +14,7 @@ A public notes board: anyone can read notes, registered users write their own, a
 
 ## Stack
 
-Python 3.10+, FastAPI, Beanie, Motor, MongoDB, python-jose, passlib/bcrypt, Jinja2, Poetry, Docker, pytest
+Python 3.10-3.13, FastAPI, Beanie, Motor, MongoDB, python-jose, passlib/bcrypt, Jinja2, Poetry, Docker, pytest
 
 ## Run with Docker
 
