@@ -2,10 +2,7 @@
 name = "notes"
 version = "0.2.0"
 description = "Public notes service: FastAPI + MongoDB, JWT auth with access and refresh tokens"
-authors = [
-    "Khuseyn Akhmed <94627679+C0s9Ar@users.noreply.github.com>",
-    "Pavel Churkin <68502064+mrpavelius@users.noreply.github.com>"
-]
+authors = ["Khuseyn Akhmed <94627679+C0s9Ar@users.noreply.github.com>"]
 readme = "README.md"
 package-mode = false
 
