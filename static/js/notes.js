@@ -16,6 +16,20 @@ const noteEndDate = document.getElementById('endDate');
 // Initialize Combobox
 noteCombobox.innerHTML = `<option value="Everyone">Everyone</option>`;
 
+// Escape user content before putting it into HTML (protects from stored XSS)
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function authHeaders(extra = {}) {
+  return { ...extra, Authorization: `Bearer ${localStorage.getItem('accessToken')}` };
+}
+
 // User Session Elements
 let noteLogoutBtn = null;
 let noteSignupBtn = null;
@@ -99,10 +113,10 @@ function createNoteHTML(note, index) {
   return `
     <div class="noteBG ${fadeInClass}">
       <div class="note">
-        <input class="inputTitleList" readonly value="${note.title}">
-        <textarea class="inputTextList" readonly>${note.text}</textarea>
-        <input class="loginText" readonly value="${note.author}">
-        <h4 class="dateText">${note.date}</h4>
+        <input class="inputTitleList" readonly value="${escapeHtml(note.title)}">
+        <textarea class="inputTextList" readonly>${escapeHtml(note.text)}</textarea>
+        <input class="loginText" readonly value="${escapeHtml(note.author)}">
+        <h4 class="dateText">${escapeHtml(note.date)}</h4>
         ${buttonsHTML}
       </div>
     </div>
@@ -110,8 +124,8 @@ function createNoteHTML(note, index) {
 }
 
 async function updateUserCombobox() {
-  usersArray = new Array();
-  await fetch('/get_users')
+  let usersArray = [];
+  await fetch('/users')
     .then((response) => response.json())
     .then((data) => {
       usersArray = data;
@@ -123,7 +137,7 @@ async function updateUserCombobox() {
   usersArray.forEach((user) => {
     noteCombobox.insertAdjacentHTML(
       'beforeend',
-      `<option value="${user.username}">${user.username}</option>`
+      `<option value="${escapeHtml(user.username)}">${escapeHtml(user.username)}</option>`
     );
   });
 }
@@ -148,6 +162,15 @@ function handleNoteListClick(event) {
   }
 }
 
+// Sends a request with the access token; on 401 refreshes the token once and retries
+async function authFetch(url, options = {}, retried = false) {
+  const response = await fetch(url, { ...options, headers: authHeaders(options.headers) });
+  if (response.status === 401 && !retried && (await refreshToken())) {
+    return authFetch(url, options, true);
+  }
+  return response;
+}
+
 function deleteNoteAtIndex(index, element) {
   isDeletingNote = true;
   const noteElement = element.closest('.noteBG');
@@ -155,18 +178,11 @@ function deleteNoteAtIndex(index, element) {
   noteElement.style.margin = '0px auto';
   noteElement.innerHTML = '';
 
-  fetch(`/delete_note/${notesArray[index].id}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-  })
+  authFetch(`/notes/${notesArray[index].id}`, { method: 'DELETE' })
     .then((response) => {
-      if (response.status === 401) {
-        refreshToken();
-        return deleteNoteAtIndex(index, element);
-      } else if (!response.ok) {
+      if (!response.ok) {
         throw new Error('Failed to delete note');
       }
-      return response.json();
     })
     .then(() => {
       setTimeout(() => {
@@ -176,7 +192,10 @@ function deleteNoteAtIndex(index, element) {
         isDeletingNote = false;
       }, 1000);
     })
-    .catch((error) => console.error('Error:', error));
+    .catch((error) => {
+      isDeletingNote = false;
+      console.error('Error:', error);
+    });
 }
 
 function toggleEditMode(element) {
@@ -193,19 +212,13 @@ function toggleEditMode(element) {
     const index = element.dataset.index;
     notesArray[index].text = textField.value;
 
-    fetch(`/update_note/${notesArray[index].id}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
-      },
+    authFetch(`/notes/${notesArray[index].id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: textField.value }),
     })
       .then((response) => {
-        if (response.status === 401) {
-          refreshToken();
-          return toggleEditMode(element);
-        } else if (!response.ok) {
+        if (!response.ok) {
           throw new Error('Failed to update note');
         }
         return response.json();
@@ -232,29 +245,25 @@ async function handleAddNote() {
     filterName = 'Everyone';
   }
 
-  const currentDate = await getCurrentDate();
+  // Author and date are set by the server from the token
   const newNote = {
     title: noteTitleInput.value.trim(),
     text: noteTextInput.value.trim(),
-    author: getLogin(),
-    date: currentDate,
   };
 
-  fetch('/add_note', {
+  authFetch('/notes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(newNote),
   })
-    .then((response) => response.json())
-    .then((data) => {
-      if (data.status === 'success') {
-        newNote.id = data.note.id;
-        notesArray.push(newNote);
-        isAddingNote = true;
-        renderNotes();
-      } else {
-        console.error('Error saving the note:', data.message);
+    .then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(`Error saving the note: ${JSON.stringify(data.detail)}`);
       }
+      notesArray.push(data);
+      isAddingNote = true;
+      renderNotes();
     })
     .catch((error) => console.error('Error:', error));
 
@@ -263,7 +272,7 @@ async function handleAddNote() {
 }
 
 function loadNotes() {
-  return fetch('/get_notes')
+  return fetch('/notes')
     .then((response) => response.json())
     .then((data) => {
       notesArray = data.map((note) => ({
@@ -291,7 +300,7 @@ function getLogin() {
 
 // Get current date "2020-10-25"
 function getCurrentDate() {
-  return fetch('/get_current_date')
+  return fetch('/current_date')
     .then((response) => response.json())
     .then((data) => data.current_date)
     .catch((error) => {
@@ -334,29 +343,33 @@ function applyFilters() {
   renderNotes();
 }
 
-// Refresh access token
+// Refresh access token; resolves to true when a new token was saved
 function refreshToken() {
   const refreshToken = localStorage.getItem('refreshToken');
   if (!refreshToken) {
     console.error('Refresh token is missing');
-    return;
+    return Promise.resolve(false);
   }
 
-  fetch('/token/refresh', {
+  return fetch('/token/refresh', {
     method: 'POST',
     headers: { Authorization: `Bearer ${refreshToken}` },
   })
     .then((response) => response.json())
     .then((data) => {
-      // In case of new/updated token generation
       if (data.access_token === undefined) {
         localStorage.clear();
         location.reload();
-        return;
+        return false;
       }
       localStorage.setItem('accessToken', data.access_token);
+      localStorage.setItem('refreshToken', data.refresh_token);
+      return true;
     })
-    .catch((error) => console.error('Error:', error));
+    .catch((error) => {
+      console.error('Error:', error);
+      return false;
+    });
 }
 
 function loadUserInfo() {
@@ -377,7 +390,7 @@ function loadUserInfo() {
   } else {
     login = getLogin();
     noteUserInfoBox.innerHTML = `
-      <h3>${login}</h3>
+      <h3>${escapeHtml(login)}</h3>
       <button class="loginBtn" id="logoutBtn">Log out</button>
     `;
     noteLogoutBtn = document.getElementById('logoutBtn');

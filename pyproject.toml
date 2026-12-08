@@ -1,12 +1,13 @@
 [tool.poetry]
 name = "notes"
-version = "0.1.0"
-description = ""
+version = "0.2.0"
+description = "Public notes service: FastAPI + MongoDB, JWT auth with access and refresh tokens"
 authors = [
     "Khuseyn Akhmed <94627679+C0s9Ar@users.noreply.github.com>",
     "Pavel Churkin <68502064+mrpavelius@users.noreply.github.com>"
 ]
 readme = "README.md"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.10"
@@ -20,6 +21,11 @@ jinja2 = "^3.1.4"
 python-multipart = "^0.0.12"
 bcrypt = "^4.2.0"
 
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+pytest-asyncio = "^0.24"
+httpx = "^0.27"
+mongomock-motor = "^0.0.34"
 
 [build-system]
 requires = ["poetry-core"]

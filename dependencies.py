@@ -1,37 +1,41 @@
 # dependencies.py
 
+from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+
 from models import User, Note
-from config import SECRET_KEY, ALGORITHM
-from bson import ObjectId
+from utils import decode_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 
-async def get_current_user(token: str = Depends(oauth2_scheme)):
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        login: str = payload.get("sub")
-        token_type = payload.get("type")
-        if login is None or token_type != "access":
-            raise credentials_exception
-    except JWTError:
+credentials_exception = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Could not validate credentials",
+    headers={"WWW-Authenticate": "Bearer"},
+)
+
+
+async def get_user_from_token(token: str, expected_type: str) -> User:
+    login = decode_token(token, expected_type)
+    if login is None:
         raise credentials_exception
     user = await User.find_one(User.login == login)
     if user is None:
         raise credentials_exception
     return user
 
-async def verify_note_permission(note_id: str, current_user: User = Depends(get_current_user)):
+
+async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
+    return await get_user_from_token(token, "access")
+
+
+async def get_editable_note(note_id: str, current_user: User = Depends(get_current_user)) -> Note:
+    """Returns the note if the current user is its author or an admin."""
     try:
         obj_id = ObjectId(note_id)
-    except Exception:
+    except InvalidId:
         raise HTTPException(status_code=400, detail="Invalid note ID")
 
     note = await Note.get(obj_id)

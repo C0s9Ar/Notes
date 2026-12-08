@@ -53,8 +53,7 @@ loginLoginBtn.onclick = function(){
         if (data.access_token) { // Logged in
             localStorage.setItem('accessToken', data.access_token);
             localStorage.setItem('refreshToken', data.refresh_token);
-            console.log('Login successful');
-            fetchProtectedData(data.access_token);
+            window.location.href = '/';
             return;
         } 
         else { // Incorrect login or password
@@ -63,30 +62,6 @@ loginLoginBtn.onclick = function(){
         }
     })
     .catch(error => console.error('Error during login:', error));
-}
-
-function fetchProtectedData(token) {
-    fetch('/protected', {
-        headers: { // Set the auth token
-            'Authorization': `Bearer ${token}`
-        }
-    })
-    .then(response => response.json())
-    .then(parseJwt(token))    
-    .catch(error => console.error('Error fetching protected data:', error));
-    if (token != null) { // Go to main page
-        window.location.href = '/';
-    }
-}
-
-function parseJwt(token) { // Token parser
-    var base64Url = token.split('.')[1];
-    var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-
-    return JSON.parse(jsonPayload);
 }
 
 function displayErrorMSG(msg){ // Display error
