@@ -1,5 +1,7 @@
 # Notes 📓
 
+[![tests](https://github.com/C0s9Ar/Notes/actions/workflows/tests.yml/badge.svg)](https://github.com/C0s9Ar/Notes/actions/workflows/tests.yml)
+
 A public notes board: anyone can read notes, registered users write their own, and admins can moderate. Built with FastAPI and MongoDB; it ran as a public service on my own Ubuntu VPS.
 
 ## Features

@@ -1,0 +1,56 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install --no-interaction
+
+      - name: Run tests
+        run: poetry run pytest -v
+
+  docker:
+    name: Docker (app + MongoDB)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the app and MongoDB
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+
+      - name: Smoke test (sign up, log in, add a note, read it back)
+        run: |
+          for i in $(seq 30); do curl -fs http://localhost:5000/notes > /dev/null && break; sleep 2; done
+          curl -fs -X POST http://localhost:5000/register -H "Content-Type: application/json" \
+            -d '{"login": "ci-user", "password": "password123"}'
+          TOKEN=$(curl -fs -X POST http://localhost:5000/login -H "Content-Type: application/json" \
+            -d '{"login": "ci-user", "password": "password123"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')
+          curl -fs -X POST http://localhost:5000/notes -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"title": "Hello", "text": "Written by CI"}'
+          curl -fs http://localhost:5000/notes | grep -q "Written by CI"
+          curl -fs http://localhost:5000/ | grep -q "<title>Notes</title>"
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
