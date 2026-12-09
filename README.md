@@ -4,14 +4,16 @@
 
 A public notes board: anyone can read notes, registered users write their own, and admins can moderate. Built with FastAPI and MongoDB; it ran as a public service on my own Ubuntu VPS.
 
+![Demo: theme switch, sign up, adding and editing notes, filter by author](docs/demo.gif)
+
 ## Features
 
 - Sign-up and login with **JWT**: short-lived access token and refresh token, token type checked on every request
 - Passwords hashed with **bcrypt**
-- Authorization: only the author or an admin can edit or delete a note; author and date are set by the server, not the client
+- Authorization: only the author or an admin can edit or delete a note; author and creation time are set by the server, not the client
 - Fully async stack: **FastAPI + Motor + Beanie** (MongoDB ODM)
 - Server-side validation with Pydantic schemas, HTML escaping on the frontend
-- Frontend on Jinja2 templates and vanilla JS: filtering by author and date range
+- Frontend on Jinja2 templates and vanilla JS: light and dark theme, works on phones, filtering by author and date
 - Tests with pytest on an in-memory MongoDB
 
 ## Stack

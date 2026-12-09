@@ -1,46 +1,63 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
-
-<title>Notes</title>
-<!--<link rel="icon" href="icon.png"> -->
-
-<link rel="stylesheet" href="{{ url_for('static', path='css/notes_style.css') }}">
-<script src="{{ url_for('static', path='js/notes.js') }}" defer></script>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notes</title>
+    <script src="{{ url_for('static', path='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+    <script src="{{ url_for('static', path='js/notes.js') }}" defer></script>
 </head>
 <body>
-    <h1>Notes</h1>
-
-    <div class="createNote">
-        <input id="noteTitle" placeholder="Title" maxlength="35" class="inputTitle">
-        <textarea id="noteText" placeholder="Sample text" maxlength="400" class="inputText"></textarea>
-        <button class="addBtn" id="addBtn" >Add Note</button>
-    </div>
-
-    <div class="noteList" id="notes">
-    </div>
-
-    <div class="userInfo" id="userInfo">
-    </div>
-
-
-    <div class="filter">
-        <div class="comboboxDiv">
-            <h4>User:</h4>
-            <div class="combobox">
-                <select id="combobox">
-                </select>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">notes<span class="logo-cursor">_</span></a>
+            <div class="topbar-actions">
+                {% include "_theme_toggle.html" %}
+                <div class="user-info" id="userInfo"></div>
             </div>
         </div>
-        <div class="dateDiv">
-            <h4>Start:</h4>
-            <input type="date" id="startDate" class="dateInput" value="" min="" max="" >
-        </div>
-        <div class="dateDiv">
-            <h4>End:</h4>
-            <input type="date" id="endDate" class="dateInput">
-        </div>
-        <button class="filterBtn" id="filterBtn" >Filter</button>     
-    </div>
+    </header>
 
+    <main class="container">
+        <section class="card composer" id="composer" hidden>
+            <input class="input input-title" id="noteTitle" placeholder="Title" maxlength="35" aria-label="Title">
+            <textarea class="input" id="noteText" placeholder="Write something..." maxlength="400" rows="4" aria-label="Note text"></textarea>
+            <div class="composer-footer">
+                <span class="counter" id="charCounter"></span>
+                <button class="btn btn-primary" id="addBtn" type="button">Add note</button>
+            </div>
+        </section>
+
+        <p class="card guest-banner" id="guestBanner" hidden>
+            Anyone can read the notes. <a href="/loginPage">Log in</a> or <a href="/signupPage">sign up</a> to write your own.
+        </p>
+
+        <section class="filters" aria-label="Filter notes">
+            <div class="filter-field">
+                <label for="authorFilter">Author</label>
+                <select class="input" id="authorFilter">
+                    <option value="">Everyone</option>
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="startDate">From</label>
+                <input class="input" type="date" id="startDate">
+            </div>
+            <div class="filter-field">
+                <label for="endDate">To</label>
+                <input class="input" type="date" id="endDate">
+            </div>
+            <button class="btn btn-ghost" id="resetFilters" type="button" disabled>Reset</button>
+        </section>
+
+        <div class="list-header">
+            <h2>Notes</h2>
+            <span class="list-count" id="notesCount"></span>
+        </div>
+        <div class="note-list" id="notes">
+            <p class="empty-state">Loading notes...</p>
+        </div>
+    </main>
 </body>
+</html>

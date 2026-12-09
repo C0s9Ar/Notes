@@ -1,87 +1,71 @@
-// Input Fields
-const signupLoginInput = document.getElementById("loginInput");
-const signupPasswordInput = document.getElementById("passwordInput");
+// Sign up page: creates the account and logs in right away
 
-// Buttons
-const signupNotesBtn = document.getElementById("notesBtn");
-const signupLoginBtn = document.getElementById("loginBtn");
-const signupSignupBtn = document.getElementById("signupBtn");
+const signupForm = document.getElementById('signupForm');
+const loginInput = document.getElementById('loginInput');
+const passwordInput = document.getElementById('passwordInput');
+const formError = document.getElementById('formError');
+const submitBtn = document.getElementById('submitBtn');
 
-
-// Error message
-const signupErrorMsg = document.getElementById("signupErrorMsg");
-
-
-// Go to main page if user is already logged in
-if (localStorage.getItem('accessToken') != null)
+// Already logged in: go straight to the notes
+if (localStorage.getItem('accessToken'))
     window.location.href = '/';
 
-
-// Goto main page (notes.html)
-signupNotesBtn.onclick = function(){
-    window.location.href = '/';
+function showError(message) {
+    formError.textContent = message;
+    formError.hidden = false;
+    formError.classList.remove('shake');
+    void formError.offsetWidth; // restarts the animation
+    formError.classList.add('shake');
 }
 
-// Goto login page (login.html)
-signupLoginBtn.onclick = function(){
-    window.location.href = 'loginPage';
-}
-
-// Sign up button
-signupSignupBtn.onclick = function(){
-    var loginText = String(signupLoginInput.value).trim();
-    var passwordText = String(signupPasswordInput.value).trim();
-
-    // Check if login meets length requirement
-    if (loginText.length < 4){
-        displayErrorMSG("Your login must be at least 4 characters!");
-        return;
-    }
-
-    // Check if password meets length requirement
-    if (passwordText.length < 8){
-        displayErrorMSG("Password must be at least 8 characters!");
-        return;
-    }
-
-    // Send the registration data to the server
-    fetch('/register', {
+function postJson(url, body) {
+    return fetch(url, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-            login: loginText, 
-            password: passwordText
-        })
-    }).then(response => {
-        // Check if the request was successful
-        if (response.ok) {
-            return response.json();  // Parse JSON data from the response
-        }
-        else if (response.status === 409){
-            displayErrorMSG('User already exists');
-            return response.json();
-        }
-        else {
-            throw new Error('Failed to register');  // Handle HTTP error responses
-        }
-    }).then(data => {
-        // Handle the data received from the server
-        if (data.message === 'User registered successfully') {
-            window.location.href = 'loginPage';
-            return;
-        } 
-        console.log('Registration failed: ' + data.message);
-    }).catch(error => {
-        // Log and alert any errors that occurred during the process
-        console.error('Error:', error);
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
     });
 }
 
+signupForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const login = loginInput.value.trim();
+    const password = passwordInput.value.trim();
 
-function displayErrorMSG(msg){
-    signupErrorMsg.style.display = "block";
-    signupErrorMsg.innerHTML = msg;
-    signupErrorMsg.classList.add("shake");
-}
+    if (login.length < 4) {
+        showError('The login must be at least 4 characters.');
+        return;
+    }
+    if (password.length < 8) {
+        showError('The password must be at least 8 characters.');
+        return;
+    }
+
+    submitBtn.disabled = true;
+    try {
+        const response = await postJson('/register', { login, password });
+        if (response.status === 409) {
+            showError('This login is already taken.');
+            return;
+        }
+        if (!response.ok) {
+            showError('Could not create the account. Check the login and password.');
+            return;
+        }
+
+        // Log in with the new account, so the user lands on the notes page
+        const loginResponse = await postJson('/login', { login, password });
+        const data = await loginResponse.json();
+        if (!loginResponse.ok || !data.access_token) {
+            window.location.href = '/loginPage';
+            return;
+        }
+        localStorage.setItem('accessToken', data.access_token);
+        localStorage.setItem('refreshToken', data.refresh_token);
+        window.location.href = '/';
+    } catch (error) {
+        console.error('Sign up failed:', error);
+        showError('Could not reach the server. Try again.');
+    } finally {
+        submitBtn.disabled = false;
+    }
+});

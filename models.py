@@ -1,5 +1,6 @@
 # models.py
 
+from datetime import datetime, timezone
 from typing import Optional
 
 from beanie import Document, Indexed
@@ -21,7 +22,8 @@ class Note(Document):
     title: str
     text: str = ""
     author: str
-    date: str  # YYYY-MM-DD, set by the server
+    date: str  # YYYY-MM-DD in UTC, set by the server (used by the date filter)
+    created_at: Optional[datetime] = None  # set by the server; notes from older versions don't have it
 
     class Settings:
         name = "notes"
@@ -57,11 +59,16 @@ class NoteOut(BaseModel):
     text: str
     author: str
     date: str
+    created_at: Optional[str] = None  # ISO 8601 in UTC; the browser shows it in the reader's time zone
 
     @classmethod
     def from_note(cls, note: Note) -> "NoteOut":
+        created_at = note.created_at
+        if created_at is not None and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)  # MongoDB gives back naive UTC datetimes
         return cls(id=str(note.id), title=note.title, text=note.text,
-                   author=note.author, date=note.date)
+                   author=note.author, date=note.date,
+                   created_at=created_at.isoformat() if created_at else None)
 
 
 class Token(BaseModel):

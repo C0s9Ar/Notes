@@ -1,5 +1,7 @@
 # routes.py
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.templating import Jinja2Templates
 
@@ -52,7 +54,9 @@ async def get_notes():
 
 @router.post("/notes", response_model=NoteOut, status_code=status.HTTP_201_CREATED)
 async def add_note(data: NoteCreate, current_user: User = Depends(get_current_user)):
-    note = Note(title=data.title, text=data.text, author=current_user.login, date=today())
+    now = datetime.now(timezone.utc)
+    note = Note(title=data.title, text=data.text, author=current_user.login,
+                date=now.strftime("%Y-%m-%d"), created_at=now)
     await note.insert()
     return NoteOut.from_note(note)
 

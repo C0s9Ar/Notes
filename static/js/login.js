@@ -1,71 +1,52 @@
-// Input Fields
-const loginLoginInput = document.getElementById("loginInput");
-const loginPasswordInput = document.getElementById("passwordInput");
+// Log in page
 
-// Buttons
-const loginNotesBtn = document.getElementById("notesBtn");
-const loginLoginBtn = document.getElementById("loginBtn");
-const loginSignupBtn = document.getElementById("signupBtn");
+const loginForm = document.getElementById('loginForm');
+const loginInput = document.getElementById('loginInput');
+const passwordInput = document.getElementById('passwordInput');
+const formError = document.getElementById('formError');
+const submitBtn = document.getElementById('submitBtn');
 
-// Error message
-const signupErrorMsg = document.getElementById("signupErrorMsg");
-
-// Go to main page if user is already logged in
-if (localStorage.getItem('accessToken') != null)
+// Already logged in: go straight to the notes
+if (localStorage.getItem('accessToken'))
     window.location.href = '/';
 
-// Go to main page (notes.html)
-loginNotesBtn.onclick = function(){
-    window.location.href = '/';
+function showError(message) {
+    formError.textContent = message;
+    formError.hidden = false;
+    formError.classList.remove('shake');
+    void formError.offsetWidth; // restarts the animation
+    formError.classList.add('shake');
 }
 
-// Go to login page (login.html)
-loginSignupBtn.onclick = function(){
-    window.location.href = 'signupPage';
-}
+loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const login = loginInput.value.trim();
+    const password = passwordInput.value.trim();
 
-loginLoginBtn.onclick = function(){
-    var loginText = String(loginLoginInput.value).trim();
-    var passwordText = String(loginPasswordInput.value).trim();
-
-    // Check the input fields
-    if (loginText === ''){
-        displayErrorMSG("Login must not be empty!");
-        return;
-    }
-    if (passwordText === ''){
-        displayErrorMSG("Password must not be empty!");
+    if (!login || !password) {
+        showError('Enter your login and password.');
         return;
     }
 
-    fetch('/login', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-            login: loginText, 
-            password: passwordText
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.access_token) { // Logged in
-            localStorage.setItem('accessToken', data.access_token);
-            localStorage.setItem('refreshToken', data.refresh_token);
-            window.location.href = '/';
-            return;
-        } 
-        else { // Incorrect login or password
-            displayErrorMSG("Your login or password is incorrect!");
+    submitBtn.disabled = true;
+    try {
+        const response = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ login, password }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.access_token) {
+            showError('Wrong login or password.');
             return;
         }
-    })
-    .catch(error => console.error('Error during login:', error));
-}
-
-function displayErrorMSG(msg){ // Display error
-    signupErrorMsg.style.display = "block";
-    signupErrorMsg.innerHTML = msg;
-    signupErrorMsg.classList.add("shake");
-}
+        localStorage.setItem('accessToken', data.access_token);
+        localStorage.setItem('refreshToken', data.refresh_token);
+        window.location.href = '/';
+    } catch (error) {
+        console.error('Login failed:', error);
+        showError('Could not reach the server. Try again.');
+    } finally {
+        submitBtn.disabled = false;
+    }
+});

@@ -1,5 +1,7 @@
+from datetime import datetime, timedelta, timezone
+
 from conftest import register_and_login
-from models import User
+from models import Note, User
 
 
 async def test_register_ignores_is_admin(client):
@@ -84,3 +86,21 @@ async def test_invalid_note_id(client):
 async def test_pages_render(client):
     for path in ("/", "/loginPage", "/signupPage", "/static/js/notes.js"):
         assert (await client.get(path)).status_code == 200
+
+
+async def test_note_has_creation_time(client):
+    headers = await register_and_login(client)
+    note = (await client.post("/notes", json={"title": "Hi"}, headers=headers)).json()
+    created = datetime.fromisoformat(note["created_at"])
+    assert created.tzinfo is not None  # the browser turns it into the reader's local time
+    assert abs(datetime.now(timezone.utc) - created) < timedelta(minutes=1)
+    assert note["date"] == created.strftime("%Y-%m-%d")
+
+    listed = (await client.get("/notes")).json()[0]  # read back from the database
+    assert datetime.fromisoformat(listed["created_at"]).tzinfo is not None
+
+
+async def test_notes_without_creation_time_still_load(client):
+    await Note(title="Old note", author="alice", date="2024-09-10").insert()
+    listed = (await client.get("/notes")).json()
+    assert listed[0]["created_at"] is None and listed[0]["date"] == "2024-09-10"

@@ -1,35 +1,44 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
-
-<title>Log in</title>
-<!--<link rel="icon" href="icon.png"> -->
-
-<link rel="stylesheet" href="{{ url_for('static', path='css/signup_login_style.css') }}">
-<script src="{{ url_for('static', path='js/login.js') }}" defer></script>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in · Notes</title>
+    <script src="{{ url_for('static', path='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+    <script src="{{ url_for('static', path='js/login.js') }}" defer></script>
 </head>
 <body>
-    <h1>Log in</h1>
-
-        <div class="inputField">
-            <h2>Login</h2>
-            <input id="loginInput" placeholder="Login" maxlength="12" class="loginInput">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="/">notes<span class="logo-cursor">_</span></a>
+            <div class="topbar-actions">
+                {% include "_theme_toggle.html" %}
+                <a class="btn btn-ghost" href="/">All notes</a>
+            </div>
         </div>
+    </header>
 
-        <div class="inputField">
-            <h2>Password</h2>
-            <input id="passwordInput" placeholder="Password" maxlength="14" class="passwordInput">
-        </div>
+    <main class="auth">
+        <form class="card auth-card" id="loginForm" novalidate>
+            <h1>Log in</h1>
+            <p class="auth-sub">Welcome back.</p>
 
-        <div class="btns">
+            <div class="form-field">
+                <label for="loginInput">Login</label>
+                <input class="input" id="loginInput" name="login" maxlength="32" autocomplete="username" autofocus>
+            </div>
 
-            <button class="" id="loginBtn">Log in</button>
-        </div>
+            <div class="form-field">
+                <label for="passwordInput">Password</label>
+                <input class="input" id="passwordInput" name="password" type="password" maxlength="128" autocomplete="current-password">
+            </div>
 
-        <div class="userInfo">
-            <button class="logSignNotesBtn" id="notesBtn">Notes</button>
-            <button class="logSignNotesBtn" id="signupBtn">Sign up</button>
-        </div>
+            <p class="form-error" id="formError" role="alert" hidden></p>
 
-        <h2 class="errorMessage" id="signupErrorMsg"></h2>
+            <button class="btn btn-primary btn-block" id="submitBtn" type="submit">Log in</button>
+            <p class="auth-switch">No account yet? <a href="/signupPage">Sign up</a></p>
+        </form>
+    </main>
 </body>
+</html>
